@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>n8n AI Automation Suite - Interactive B2B Demo Portal</title>
+  <style>
+    :root {
+      --bg: #0b1120; --surface: #111827; --surface-2: #1e293b; --border: #2b384d;
+      --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --green: #10b981;
+      --amber: #f59e0b; --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 45%);
+      color: var(--text); min-height: 100vh; line-height: 1.5;
+    }
+    .container { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; padding-bottom: 22px; border-bottom: 1px solid var(--border); margin-bottom: 24px;
+    }
+    .brand h1 { font-size: 1.45rem; font-weight: 700; }
+    .brand p { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+    .badge {
+      padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+      background: rgba(56, 189, 248, 0.12); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .config-bar {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+      justify-content: space-between; margin-bottom: 24px;
+    }
+    .config-left { display: flex; flex: 1; min-width: 280px; align-items: center; gap: 10px; }
+    .config-left label { font-size: 0.8rem; color: var(--muted); white-space: nowrap; font-weight: 600; }
+    .config-left input {
+      flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 12px; border-radius: 8px; font-size: 0.85rem; font-family: monospace;
+    }
+    .mode-toggle { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; }
+    .mode-btn {
+      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--muted); cursor: pointer; font-weight: 600; font-size: 0.8rem;
+    }
+    .mode-btn.active { background: rgba(16, 185, 129, 0.15); color: var(--green); border-color: rgba(16, 185, 129, 0.4); }
+    .mode-btn.sim.active { background: rgba(245, 158, 11, 0.15); color: var(--amber); border-color: rgba(245, 158, 11, 0.4); }
+    .tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .tab {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px; cursor: pointer; text-align: left; color: var(--text); transition: all 0.15s ease;
+    }
+    .tab:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .tab.active {
+      background: linear-gradient(135deg, rgba(56,189,248,0.12), rgba(99,102,241,0.12));
+      border-color: var(--accent);
+    }
+    .tab-num { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); font-weight: 700; }
+    .tab-title { font-size: 0.98rem; font-weight: 700; margin: 4px 0; }
+    .tab-sub { font-size: 0.78rem; color: var(--muted); }
+    .workspace { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 20px; }
+    @media (max-width: 900px) { .workspace { grid-template-columns: 1fr; } }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+    .card-header { margin-bottom: 16px; }
+    .card-header h2 { font-size: 1.15rem; font-weight: 700; }
+    .card-header p { font-size: 0.84rem; color: var(--muted); margin-top: 3px; }
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .preset-btn {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      padding: 6px 11px; border-radius: 8px; font-size: 0.78rem; cursor: pointer; font-weight: 500;
+    }
+    .preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .field { margin-bottom: 13px; }
+    .field label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    .field input, .field textarea, .field select {
+      width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 9px 12px; border-radius: 8px; font-size: 0.88rem; font-family: inherit;
+    }
+    .field textarea { min-height: 92px; resize: vertical; }
+    details.endpoint-box {
+      background: var(--bg); border: 1px dashed var(--border); border-radius: 8px;
+      padding: 10px 12px; margin-bottom: 14px; font-size: 0.8rem;
+    }
+    details.endpoint-box summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+    details.endpoint-box input {
+      margin-top: 8px; width: 100%; background: var(--surface); border: 1px solid var(--border);
+      color: var(--accent); padding: 7px 10px; border-radius: 6px; font-family: monospace; font-size: 0.82rem;
+    }
+    .run-btn {
+      width: 100%; padding: 12px 18px; border: none; border-radius: 10px; cursor: pointer;
+      font-size: 0.94rem; font-weight: 700; color: #fff;
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+    }
+    .run-btn:disabled { opacity: 0.55; cursor: wait; }
+    .status-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border);
+      margin-bottom: 14px; font-size: 0.82rem;
+    }
+    .pill { padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 0.75rem; }
+    .pill.ok { background: rgba(16,185,129,0.15); color: var(--green); }
+    .pill.err { background: rgba(239,68,68,0.15); color: var(--red); }
+    .pill.wait { background: rgba(56,189,248,0.15); color: var(--accent); }
+    .kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .kv-box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .kv-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kv-val { font-size: 0.9rem; font-weight: 600; margin-top: 2px; word-break: break-word; }
+    .text-block {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; margin-bottom: 12px; font-size: 0.85rem; white-space: pre-wrap;
+    }
+    .text-block-title { font-size: 0.74rem; color: var(--accent); font-weight: 700; text-transform: uppercase; margin-bottom: 6px; }
+    pre.json-view {
+      background: #050811; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; font-size: 0.78rem; color: #a5f3fc; overflow-x: auto; max-height: 280px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="brand">
+        <h1>n8n AI Automation Suite &mdash; Live Demo Portal</h1>
+        <p>Production-ready B2B workflows for US, Canada, Australia, UK &amp; EU teams (GDPR / Self-Hosted Ready)</p>
+      </div>
+      <span class="badge">&bull; Zero-SaaS-Bloat Architecture</span>
+    </div>
+
+    <div class="config-bar">
+      <div class="config-left">
+        <label for="baseUrl">n8n Tunnel / Base URL:</label>
+        <input id="baseUrl" type="text" value="https://imprudent-blush-dictation.ngrok-free.dev" />
+      </div>
+      <div class="mode-toggle">
+        <span>Execution Mode:</span>
+        <button id="btnLive" class="mode-btn active" onclick="setMode('live')">Live n8n Webhook</button>
+        <button id="btnSim" class="mode-btn sim" onclick="setMode('sim')">Offline Demo Preview</button>
+      </div>
+    </div>
+
+    <div class="tabs" id="tabs"></div>
+
+    <div class="workspace">
+      <div class="card">
+        <div class="card-header">
+          <h2 id="projTitle"></h2>
+          <p id="projDesc"></p>
+        </div>
+        <div class="presets" id="presets"></div>
+        <details class="endpoint-box">
+          <summary>Webhook Path Config (click to view/edit)</summary>
+          <input id="endpointPath" type="text" oninput="savePath()" />
+        </details>
+        <form id="demoForm" onsubmit="runWorkflow(event)">
+          <div id="formFields"></div>
+          <button type="submit" class="run-btn" id="runBtn">Trigger n8n Workflow &rarr;</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Workflow Execution Output</h2>
+          <p>Real-time response returned via n8n + Airtable &amp; Slack routing</p>
+        </div>
+        <div class="status-row">
+          <span>Status: <span class="pill wait" id="statusPill">Ready</span></span>
+          <span id="latencyLabel" style="color: var(--muted);">&mdash;</span>
+        </div>
+        <div id="visualResult"></div>
+        <div class="text-block-title" style="margin-top: 12px;">Raw JSON Response</div>
+        <pre class="json-view" id="rawJson">{ "ready": "Select a preset and click Trigger n8n Workflow." }</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PROJECTS = [
+      {
+        id: 'p1',
+        num: 'Project 01',
+        title: 'Speed-to-Lead AI Qualifier',
+        sub: 'AI Scoring &bull; Airtable CRM &bull; Slack Alert',
+        desc: 'Captures inbound B2B leads, qualifies budget & pain point with Groq AI in < 2s, logs to Airtable, and alerts sales in Slack.',
+        defaultPath: '/webhook/speed-to-lead',
+        fields: [
+          { name: 'name', label: 'Lead Name', type: 'text', default: 'Sarah Jenkins' },
+          { name: 'company', label: 'Company', type: 'text', default: 'Apex Logistics USA' },
+          { name: 'email', label: 'Work Email', type: 'text', default: 'sarah@apexlogistics.com' },
+          { name: 'monthly_revenue', label: 'Monthly Revenue', type: 'text', default: '$250,000' },
+          { name: 'budget', label: 'Estimated Budget', type: 'text', default: '$10,000 / month' },
+          { name: 'pain_point', label: 'Pain Point / Inquiry', type: 'textarea', default: 'Need automated invoice processing and dispatch routing to scale across 3 US warehouses.' }
+        ],
+        presets: [
+          {
+            label: '[US] Hot Enterprise Lead ($10k/mo)',
+            data: { name: 'Sarah Jenkins', company: 'Apex Logistics USA', email: 'sarah@apexlogistics.com', monthly_revenue: '$250,000', budget: '$10,000 / month', pain_point: 'Need automated invoice processing and dispatch routing to scale.' }
+          },
+          {
+            label: '[AU] Mid-Market Inquiry',
+            data: { name: 'Liam O\'Connor', company: 'Pacific Freight Pty Ltd', email: 'liam@pacificfreight.com.au', monthly_revenue: '$80,000', budget: '$3,500', pain_point: 'Looking to automate Shopify Plus to Xero invoice sync before Q1.' }
+          }
+        ],
+        simResponse: (d) => ({
+          status: 'success', name: d.name, company: d.company, email: d.email, budget: d.budget,
+          score: 92, summary: `Qualified B2B lead from ${d.company}. Budget: ${d.budget}.`,
+          sales_tip: 'Book a 15-min technical scoping call within 1 hour.'
+        })
+      },
+      {
+        id: 'p2',
+        num: 'Project 02',
+        title: 'Stripe Billing & Onboarding',
+        sub: 'Stripe Webhook &bull; MRR Sync &bull; Slack Alert',
+        desc: 'Receives Stripe payment events (/webhook/stripe-payment), calculates MRR & next billing date, logs to Airtable, and alerts Slack.',
+        defaultPath: '/webhook/stripe-payment',
+        fields: [
+          { name: 'customer_name', label: 'Customer Name', type: 'text', default: 'Alex Rivera (TechCorp)' },
+          { name: 'customer_email', label: 'Customer Email', type: 'text', default: 'alex@techcorp.io' },
+          { name: 'amount', label: 'Payment Amount (USD)', type: 'number', default: '499' },
+          { name: 'currency', label: 'Currency', type: 'select', options: ['usd', 'eur', 'cad', 'aud', 'gbp'], default: 'usd' }
+        ],
+        presets: [
+          {
+            label: '[US] $499 Growth Tier Payment',
+            data: { customer_name: 'Alex Rivera (TechCorp)', customer_email: 'alex@techcorp.io', amount: '499', currency: 'usd' }
+          },
+          {
+            label: '[DE] $2,400 Custom Retainer',
+            data: { customer_name: 'Hannah Weber (Alps Digital)', customer_email: 'hannah@alpsdigital.de', amount: '2400', currency: 'eur' }
+          }
+        ],
+        transformPayload: (d) => ({
+          type: 'payment_intent.succeeded',
+          data: {
+            object: {
+              amount_received: Math.round(Number(d.amount || 0) * 100),
+              currency: d.currency || 'usd',
+              customer_details: { name: d.customer_name, email: d.customer_email },
+              receipt_email: d.customer_email
+            }
+          }
+        }),
+        simResponse: (d) => ({
+          status: 'Active Subscriber', amount: Number(d.amount || 0).toFixed(2),
+          currency: (d.currency || 'usd').toUpperCase(),
+          customer_name: d.customer_name, customer_email: d.customer_email,
+          plan: 'Growth Automation Tier'
+        })
+      },
+      {
+        id: 'p3',
+        num: 'Project 03',
+        title: 'AI Support RAG Agent',
+        sub: 'CloudPulse KB &bull; Cohere v3 &bull; Escalation',
+        desc: 'Answers CloudPulse support tickets using Vector Store KB. Routine FAQ tickets auto-resolve; refunds & incidents escalate to Slack.',
+        defaultPath: '/webhook/support-ticket',
+        fields: [
+          { name: 'customer_name', label: 'Customer Name', type: 'text', default: 'Sophia Chen' },
+          { name: 'customer_email', label: 'Customer Email', type: 'text', default: 'sophia@maplecloud.ca' },
+          { name: 'subject', label: 'Ticket Subject', type: 'text', default: 'Pro plan pricing & GDPR EU residency' },
+          { name: 'message', label: 'Ticket Message', type: 'textarea', default: 'Hi, how much is your Pro plan, what is the API rate limit, and can we host data in EU-Central (Frankfurt) for GDPR?' }
+        ],
+        presets: [
+          {
+            label: '[CA] FAQ Auto-Resolve (Pricing & GDPR)',
+            data: { customer_name: 'Sophia Chen', customer_email: 'sophia@maplecloud.ca', subject: 'Pro plan pricing & GDPR EU residency', message: 'Hi, how much is your Pro plan, what is the API rate limit, and can we host data in EU-Central (Frankfurt) for GDPR?' }
+          },
+          {
+            label: '[UK] Refund Dispute (Must Escalate)',
+            data: { customer_name: 'Oliver Grant', customer_email: 'oliver@thamesfin.co.uk', subject: 'Duplicate charge & refund request', message: 'We were billed twice for our Enterprise plan ($499 x 2). Please issue an immediate refund for the duplicate invoice.' }
+          }
+        ],
+        simResponse: (d) => {
+          const esc = /refund|duplicate|dispute|charge/i.test(d.subject + ' ' + d.message);
+          return {
+            status: esc ? 'Escalated' : 'Auto-Resolved',
+            ticket_id: 'TKT-' + Date.now().toString().slice(-6),
+            category: esc ? 'Billing / Refund' : 'Pricing & Security',
+            reply: esc
+              ? 'Thank you for contacting CloudPulse Support. Refund requests require specialist review and your ticket has been escalated to our billing team.'
+              : 'Our Pro Plan is $149/month (1,000 req/min API rate limit, 20% off annually). Yes, you can select EU-Central (Frankfurt) for full GDPR compliance.'
+          };
+        }
+      },
+      {
+        id: 'p4',
+        num: 'Project 04',
+        title: 'AI Inbox & Invoice Triage',
+        sub: 'Groq Extraction &bull; >$1k Alert &bull; Draft Reply',
+        desc: 'Extracts Sender, Category, Amount, Currency & Due Date from messy B2B emails/invoices, saves to Airtable, drafts reply, and alerts Slack if Urgent or > $1,000.',
+        defaultPath: '/webhook/inbox-triage',
+        fields: [
+          { name: 'sender_name', label: 'Sender Name', type: 'text', default: 'Marcus Vance' },
+          { name: 'sender_email', label: 'Sender Email', type: 'text', default: 'billing@northstarlogistics.us' },
+          { name: 'subject', label: 'Subject', type: 'text', default: 'OVERDUE INVOICE #INV-8841 - Final Notice' },
+          { name: 'source', label: 'Source', type: 'select', options: ['Email', 'Contact Form', 'PDF OCR', 'Portal'], default: 'Email' },
+          { name: 'body', label: 'Email / Document Content', type: 'textarea', default: 'Hello Finance Team, please note Invoice #INV-8841 for Q4 Freight & Customs Services in the amount of $4,850.00 USD was due on 2026-11-18. If payment is not scheduled by 2026-11-22, late fees of 5% will apply.' }
+        ],
+        presets: [
+          {
+            label: '[US] Overdue Invoice ($4,850 -> Slack)',
+            data: { sender_name: 'Marcus Vance', sender_email: 'billing@northstarlogistics.us', subject: 'OVERDUE INVOICE #INV-8841 - Final Notice', source: 'Email', body: 'Hello Finance Team, please note Invoice #INV-8841 for Q4 Freight & Customs Services in the amount of $4,850.00 USD was due on 2026-11-18. If payment is not scheduled by 2026-11-22, late fees of 5% will apply.' }
+          },
+          {
+            label: '[CA] Routine Address Update (No Alert)',
+            data: { sender_name: 'Claire Bennett', sender_email: 'claire@harbourstudio.ca', subject: 'Updated mailing address for quarterly statements', source: 'Contact Form', body: 'Hi there, no rush at all - just wanted to let you know our Toronto office moved to Suite 400, 120 Adelaide St W. Please update this for future quarterly PDF statements. Thanks!' }
+          },
+          {
+            label: '[EU] Legal GDPR DPA (Critical)',
+            data: { sender_name: 'Lukas Meyer', sender_email: 'legal@rheinwerk.de', subject: 'Signed DPA & GDPR Addendum needed within 48h', source: 'Email', body: 'Dear team, before our EUR 12,000 onboarding starts Monday, our Berlin legal counsel requires the countersigned GDPR Data Processing Addendum within 48 hours.' }
+          }
+        ],
+        simResponse: (d) => ({
+          status: 'success', triage_id: 'TRG-' + Date.now().toString(36).toUpperCase().slice(-6),
+          category: 'Invoice / Billing', amount: 4850, currency: 'USD', urgency: 'Critical', needs_alert: true,
+          summary: `Simulated triage for ${d.sender_name}: ${d.subject}.`,
+          draft_reply: `Dear ${d.sender_name},\n\nWe have received your message regarding "${d.subject}" and routed it to the right team.\n\nBest regards,\nOperations Team`
+        })
+      }
+    ];
+
+    let activeId = 'p4';
+    let mode = 'live';
+    const baseUrlInput = document.getElementById('baseUrl');
+    const savedBase = localStorage.getItem('n8n_demo_base_url');
+    if (savedBase) baseUrlInput.value = savedBase;
+    baseUrlInput.addEventListener('input', () => localStorage.setItem('n8n_demo_base_url', baseUrlInput.value.trim()));
+
+    function setMode(m) {
+      mode = m;
+      document.getElementById('btnLive').classList.toggle('active', m === 'live');
+      document.getElementById('btnSim').classList.toggle('active', m === 'sim');
+    }
+
+    function renderTabs() {
+      document.getElementById('tabs').innerHTML = PROJECTS.map(p => `
+        <button class="tab ${p.id === activeId ? 'active' : ''}" onclick="selectProject('${p.id}')">
+          <div class="tab-num">${p.num}</div>
+          <div class="tab-title">${p.title}</div>
+          <div class="tab-sub">${p.sub}</div>
+        </button>
+      `).join('');
+    }
+
+    function getProject() { return PROJECTS.find(p => p.id === activeId); }
+
+    function selectProject(id) {
+      activeId = id;
+      renderTabs();
+      const p = getProject();
+      document.getElementById('projTitle').textContent = p.title;
+      document.getElementById('projDesc').textContent = p.desc;
+      document.getElementById('endpointPath').value = localStorage.getItem('n8n_path_v2_' + p.id) || p.defaultPath;
+      document.getElementById('presets').innerHTML = p.presets.map((pr, idx) =>
+        `<button type="button" class="preset-btn" onclick="applyPreset(${idx})">${pr.label}</button>`
+      ).join('');
+      document.getElementById('formFields').innerHTML = p.fields.map(f => {
+        if (f.type === 'textarea') return `<div class="field"><label>${f.label}</label><textarea name="${f.name}">${f.default}</textarea></div>`;
+        if (f.type === 'select') return `<div class="field"><label>${f.label}</label><select name="${f.name}">${f.options.map(o => `<option ${o === f.default ? 'selected' : ''}>${o}</option>`).join('')}</select></div>`;
+        return `<div class="field"><label>${f.label}</label><input type="${f.type}" name="${f.name}" value="${f.default.replace(/"/g, '&quot;')}" /></div>`;
+      }).join('');
+      document.getElementById('statusPill').className = 'pill wait';
+      document.getElementById('statusPill').textContent = 'Ready';
+      document.getElementById('latencyLabel').textContent = '-';
+      document.getElementById('visualResult').innerHTML = '';
+      document.getElementById('rawJson').textContent = '{ "ready": "Click Trigger n8n Workflow to run." }';
+    }
+
+    function savePath() {
+      localStorage.setItem('n8n_path_v2_' + getProject().id, document.getElementById('endpointPath').value.trim());
+    }
+
+    function applyPreset(idx) {
+      const data = getProject().presets[idx].data;
+      const form = document.getElementById('demoForm');
+      Object.entries(data).forEach(([k, v]) => { if (form.elements[k]) form.elements[k].value = v; });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderVisual(data) {
+      const longKeys = new Set(['summary', 'sales_tip', 'draft_reply', 'reply', 'ai_reply']);
+      const entries = Object.entries(data).filter(([k]) => !longKeys.has(k));
+      let html = '<div class="kv-grid">';
+      entries.forEach(([k, v]) => {
+        html += `<div class="kv-box"><div class="kv-label">${escapeHtml(k.replace(/_/g, ' '))}</div><div class="kv-val">${escapeHtml(typeof v === 'object' ? JSON.stringify(v) : v)}</div></div>`;
+      });
+      html += '</div>';
+      ['summary', 'sales_tip', 'draft_reply', 'reply', 'ai_reply'].forEach(key => {
+        if (data[key]) html += `<div class="text-block"><div class="text-block-title">${escapeHtml(key.replace(/_/g, ' '))}</div>${escapeHtml(data[key])}</div>`;
+      });
+      document.getElementById('visualResult').innerHTML = html;
+    }
+
+    async function runWorkflow(e) {
+      e.preventDefault();
+      const p = getProject();
+      const btn = document.getElementById('runBtn');
+      const statusPill = document.getElementById('statusPill');
+      const latencyEl = document.getElementById('latencyLabel');
+      const rawEl = document.getElementById('rawJson');
+
+      const rawForm = {};
+      new FormData(document.getElementById('demoForm')).forEach((v, k) => { rawForm[k] = v; });
+      const payload = p.transformPayload ? p.transformPayload(rawForm) : rawForm;
+
+      btn.disabled = true;
+      btn.textContent = 'Running workflow...';
+      statusPill.className = 'pill wait';
+      statusPill.textContent = 'Processing';
+      const t0 = performance.now();
+
+      try {
+        let data;
+        if (mode === 'sim') {
+          await new Promise(r => setTimeout(r, 400));
+          data = p.simResponse(rawForm);
+        } else {
+          const base = baseUrlInput.value.trim().replace(/\/+$/, '');
+          const path = document.getElementById('endpointPath').value.trim();
+          const normPath = path.startsWith('/') ? path : '/' + path;
+          const url = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? ('/proxy' + normPath) : (base + normPath);
+
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const text = await res.text();
+          try { data = JSON.parse(text); } catch { data = { raw_response: text, http_status: res.status }; }
+          if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+        }
+        const ms = Math.round(performance.now() - t0);
+        statusPill.className = 'pill ok';
+        statusPill.textContent = mode === 'sim' ? 'Simulated OK' : '200 OK (Live)';
+        latencyEl.textContent = `${ms} ms`;
+        renderVisual(data);
+        rawEl.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        const ms = Math.round(performance.now() - t0);
+        statusPill.className = 'pill err';
+        statusPill.textContent = 'Error';
+        latencyEl.textContent = `${ms} ms`;
+        document.getElementById('visualResult').innerHTML = `<div class="text-block" style="border-color: rgba(239,68,68,0.4);"><div class="text-block-title" style="color: var(--red);">Error</div>${escapeHtml(err.message)}</div>`;
+        rawEl.textContent = JSON.stringify({ error: err.message }, null, 2);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Trigger n8n Workflow ->';
+      }
+    }
+
+    selectProject('p4');
+  </script>
+</body>
+</html>
